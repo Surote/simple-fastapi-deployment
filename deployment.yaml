@@ -16,6 +16,6 @@ spec:
     spec:
       containers:
         - name: timecheck-fastapi-lw
-          image: quay.io/rh_ee_swongpai/fast-localtime-check:lw-72eb100fe5dbb63a0b07fdc0453aa67ddf6e4c65
+          image: quay.io/rh_ee_swongpai/fast-localtime-check:lw-a23cdfe8a74471afabcbc2e3e81bfb69f3d474bf
           ports:
             - containerPort: 8000
