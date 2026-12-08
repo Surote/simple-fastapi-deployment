@@ -1,0 +1,10 @@
+# Root-only image (stock nginx) runs unchanged. Container runs as UID 0.
+# oc apply -k examples/anyuid
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: timecheck-anyuid
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - scc-rolebinding.yaml
+  - deployment.yaml

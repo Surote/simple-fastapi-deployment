@@ -1,0 +1,10 @@
+# Root-only image (stock nginx) runs unchanged under default restricted-v2.
+# Fixes live in the manifest: writable emptyDirs + port moved off 80 via ConfigMap.
+# oc apply -k examples/restricted-emptydir
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: timecheck-restricted
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - deployment.yaml
