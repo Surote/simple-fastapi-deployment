@@ -2,6 +2,8 @@
 
 FastAPI local-time checker (`quay.io/rh_ee_swongpai/fast-localtime-check`), packaged four ways to demo migrating an app from vanilla Kubernetes to OpenShift.
 
+See [MIGRATION.md](MIGRATION.md) for diagrams of what changes and how to migrate images you cannot modify.
+
 Two image variants:
 
 | Variant | Tag | Image user |
@@ -16,6 +18,7 @@ k8s/          Source platform: plain manifests, Ingress, pinned runAsUser
 openshift/    Target platform: plain manifests, Route, SCC-friendly securityContext
 kustomize/    Portable base + overlays/k8s (Ingress) and overlays/openshift (Route)
 helm/         One chart; values-openshift.yaml switches Ingress -> Route and unpins UID
+examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-emptydir
 *.yaml (root) Original manifests. ArgoCD app `demo-app` and pipelines-demo apply this path.
 ```
 

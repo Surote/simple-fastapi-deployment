@@ -1,0 +1,14 @@
+# Declarative form of: oc adm policy add-scc-to-user anyuid -z nginx
+# Bind to a dedicated SA, never to "default".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: system:openshift:scc:anyuid
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:openshift:scc:anyuid
+subjects:
+  - kind: ServiceAccount
+    name: nginx
+    namespace: timecheck-anyuid

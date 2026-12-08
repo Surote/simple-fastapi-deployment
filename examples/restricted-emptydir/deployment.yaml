@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-root
+spec:
+  selector:
+    matchLabels:
+      app: nginx-root
+  template:
+    metadata:
+      labels:
+        app: nginx-root
+    spec:
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:1.27
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: cache          # fixes: mkdir() "/var/cache/nginx/client_temp" failed (13: Permission denied)
+              mountPath: /var/cache/nginx
+            - name: run            # pid file
+              mountPath: /var/run
+            - name: conf           # fixes: bind() to 0.0.0.0:80 failed (13: Permission denied)
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: cache
+          emptyDir: {}
+        - name: run
+          emptyDir: {}
+        - name: conf
+          configMap:
+            name: nginx-conf

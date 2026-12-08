@@ -1,0 +1,8 @@
+# Lets k8s/ (pinned runAsUser 1001/65532) run unchanged on OpenShift.
+# oc apply -k examples/nonroot-v2 && oc apply -n timecheck-nonroot -f k8s/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: timecheck-nonroot
+resources:
+  - namespace.yaml
+  - scc-rolebinding.yaml

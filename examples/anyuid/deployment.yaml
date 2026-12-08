@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-root
+spec:
+  selector:
+    matchLabels:
+      app: nginx-root
+  template:
+    metadata:
+      labels:
+        app: nginx-root
+    spec:
+      serviceAccountName: nginx
+      containers:
+        - name: nginx
+          image: docker.io/library/nginx:1.27
+          ports:
+            - containerPort: 80
