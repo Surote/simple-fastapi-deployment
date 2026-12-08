@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: timecheck-deployment-lw
+  labels:
+    app: timecheck-lw
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: timecheck-lw
+  template:
+    metadata:
+      labels:
+        app: timecheck-lw
+    spec:
+      securityContext:
+        runAsNonRoot: true   # no runAsUser/fsGroup: SCC assigns UID from namespace range
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: timecheck-fastapi-lw
+          image: quay.io/rh_ee_swongpai/fast-localtime-check:lw-a23cdfe8a74471afabcbc2e3e81bfb69f3d474bf
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+          livenessProbe:
+            tcpSocket:
+              port: 8000
