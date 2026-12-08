@@ -1,0 +1,6 @@
+apiVersion: v2
+name: timecheck
+description: FastAPI local-time checker. One chart for Kubernetes (Ingress) and OpenShift (Route).
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

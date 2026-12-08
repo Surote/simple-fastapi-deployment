@@ -1,0 +1,45 @@
+# Defaults target vanilla Kubernetes. Layer values-openshift.yaml for OpenShift.
+replicaCount: 1
+
+image:
+  repository: quay.io/rh_ee_swongpai/fast-localtime-check
+  tag: d52838e1ff20e6ef1f92bc2422f98a9f93e7438b
+  pullPolicy: IfNotPresent
+
+containerPort: 8000
+
+service:
+  type: ClusterIP
+  port: 8000
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: timecheck.example.com
+  annotations: {}
+
+route:
+  enabled: false
+  host: ""            # empty = OpenShift generates <name>-<namespace>.apps.<cluster-domain>
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
