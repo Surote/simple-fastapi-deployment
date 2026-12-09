@@ -10,7 +10,16 @@ metadata:
     {{- toYaml . | nindent 4 }}
   {{- end }}
 spec:
-  ingressClassName: {{ .Values.ingress.className }}
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- if .Values.ingress.defaultBackend }}
+  defaultBackend:
+    service:
+      name: {{ include "timecheck.fullname" . }}
+      port:
+        name: http
+  {{- end }}
   rules:
     - host: {{ .Values.ingress.host | quote }}
       http:

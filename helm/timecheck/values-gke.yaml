@@ -1,0 +1,9 @@
+# GKE overrides: external Application Load Balancer via GKE Ingress.
+# Reserve the IP first: gcloud compute addresses create timecheck-ip --global
+ingress:
+  className: ""        # GKE selects the controller by annotation, not IngressClass
+  defaultBackend: true # avoids depending on the kube-system default-http-backend NEG
+  host: timecheck.gtjnc.gcp.redhatworkshops.io
+  annotations:
+    kubernetes.io/ingress.class: gce
+    kubernetes.io/ingress.global-static-ip-name: timecheck-ip
