@@ -7,16 +7,6 @@ metadata:
 spec:
   ingressClassName: nginx
   rules:
-    - host: timecheck.example.com
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: timecheck-service
-                port:
-                  number: 8000
     - host: timecheck-lw.example.com
       http:
         paths:

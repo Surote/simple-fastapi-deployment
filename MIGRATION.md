@@ -11,7 +11,7 @@ flowchart LR
     subgraph K8S["Kubernetes (k8s/)"]
         direction TB
         KI["Ingress<br/>ingressClassName: nginx"] --> KS["Service :8000"]
-        KS --> KD["Deployment<br/>runAsUser: 1001 / 65532<br/>fsGroup pinned"]
+        KS --> KD["Deployment<br/>runAsUser: 65532<br/>fsGroup pinned"]
     end
     subgraph OCP["OpenShift (openshift/)"]
         direction TB
@@ -70,7 +70,7 @@ The process runs as a random UID with **group 0** and no `/etc/passwd` entry. Im
 ```mermaid
 flowchart TD
     S["Deploy to a test namespace<br/>under restricted-v2"] --> Q1{"Pod Running?"}
-    Q1 -->|"yes"| DONE["Done. No change needed.<br/>Example: timecheck ubi and lw"]
+    Q1 -->|"yes"| DONE["Done. No change needed.<br/>Example: timecheck"]
     Q1 -->|"FailedCreate:<br/>pinned non-root UID"| N["Grant nonroot-v2<br/>examples/nonroot-v2"]
     Q1 -->|"CrashLoop:<br/>Permission denied"| Q2{"Can the manifest fix it?<br/>Known write paths,<br/>port set by config"}
     Q2 -->|"yes"| M["emptyDir + ConfigMap<br/>keep restricted-v2<br/>examples/restricted-emptydir"]
@@ -88,18 +88,18 @@ Green keeps the default policy. Yellow relaxes it slightly; the pod stays non-ro
 
 | Example | Image (unchanged) | Change | SCC | Tested result |
 |---|---|---|---|---|
-| [`examples/nonroot-v2`](examples/nonroot-v2) | timecheck, `k8s/` as is | RoleBinding: `default` SA to `nonroot-v2` | `nonroot-v2` | Running as UID 65532 / 1001, HTTP 200 |
+| [`examples/nonroot-v2`](examples/nonroot-v2) | timecheck, `k8s/` as is | RoleBinding: `default` SA to `nonroot-v2` | `nonroot-v2` | Running as UID 65532, HTTP 200 |
 | [`examples/restricted-emptydir`](examples/restricted-emptydir) | `nginx:1.27` | `emptyDir` on `/var/cache/nginx`, `/var/run`; ConfigMap moves port 80 to 8080 | `restricted-v2` | Running as UID 1001130000, HTTP 200 |
 | [`examples/anyuid`](examples/anyuid) | `nginx:1.27` | Dedicated SA `nginx` bound to `anyuid` | `anyuid` | Running as UID 0, HTTP 200 |
 
 Run them:
 
 ```bash
-oc apply -k examples/nonroot-v2 && oc apply -n timecheck-nonroot -f k8s/deployment-ubi.yaml -f k8s/deployment-lw.yaml
+oc apply -k examples/nonroot-v2 && oc apply -n timecheck-nonroot -f k8s/deployment-lw.yaml
 oc apply -k examples/restricted-emptydir
 oc apply -k examples/anyuid
 
-oc get pods -A -l 'app in (timecheck,timecheck-lw,nginx-root)' \
+oc get pods -A -l 'app in (timecheck-lw,nginx-root)' \
   -o custom-columns='NS:.metadata.namespace,NAME:.metadata.name,SCC:.metadata.annotations.openshift\.io/scc'
 ```
 

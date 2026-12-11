@@ -1,4 +1,4 @@
-# OpenShift overrides. Pass LAST so its nulls win: -f values-lw.yaml -f values-openshift.yaml
+# OpenShift overrides. Pass LAST so its nulls win: -f values-openshift.yaml
 podSecurityContext:
   runAsUser: null     # restricted-v2 SCC assigns UID from the namespace range
   fsGroup: null

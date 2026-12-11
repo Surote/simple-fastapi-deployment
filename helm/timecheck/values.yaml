@@ -3,7 +3,7 @@ replicaCount: 1
 
 image:
   repository: quay.io/rh_ee_swongpai/fast-localtime-check
-  tag: d52838e1ff20e6ef1f92bc2422f98a9f93e7438b
+  tag: lw-a23cdfe8a74471afabcbc2e3e81bfb69f3d474bf
   pullPolicy: IfNotPresent
 
 containerPort: 8000
@@ -14,8 +14,8 @@ service:
 
 podSecurityContext:
   runAsNonRoot: true
-  runAsUser: 1001
-  fsGroup: 1001
+  runAsUser: 65532
+  fsGroup: 65532
   seccompProfile:
     type: RuntimeDefault
 

@@ -4,12 +4,7 @@ FastAPI local-time checker (`quay.io/rh_ee_swongpai/fast-localtime-check`), pack
 
 See [MIGRATION.md](MIGRATION.md) for diagrams of what changes and how to migrate images you cannot modify.
 
-Two image variants:
-
-| Variant | Tag | Image user |
-|---|---|---|
-| ubi | `d52838e1…` | `1001` |
-| lw (lightweight) | `lw-a23cdfe8…` | `65532` |
+Image: lightweight variant, tag `lw-a23cdfe8…`, image user `65532`.
 
 ## Layout
 
@@ -26,7 +21,7 @@ examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-
 
 | Concern | Kubernetes (`k8s/`) | OpenShift (`openshift/`) | Why |
 |---|---|---|---|
-| Pod UID | `runAsUser: 1001` / `65532`, `fsGroup` | Not set | `restricted-v2` SCC assigns a UID from the namespace range and rejects pods that pin a UID outside it. |
+| Pod UID | `runAsUser: 65532`, `fsGroup` | Not set | `restricted-v2` SCC assigns a UID from the namespace range and rejects pods that pin a UID outside it. |
 | Hardening | `runAsNonRoot` only | Adds `seccompProfile: RuntimeDefault`, `allowPrivilegeEscalation: false`, `drop: ALL` | Matches what `restricted-v2` enforces, so pods admit without warnings. |
 | Exposure | `Ingress` (`ingressClassName: nginx`, explicit host) | `Route` (edge TLS, host generated) | Routes are OpenShift's native ingress; the router terminates TLS with the cluster wildcard cert. |
 | Deployment, Service | Same | Same | Portable APIs need no change. |
@@ -34,7 +29,7 @@ examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-
 Compare directly:
 
 ```bash
-diff k8s/deployment-ubi.yaml openshift/deployment-ubi.yaml
+diff k8s/deployment-lw.yaml openshift/deployment-lw.yaml
 ```
 
 ## Deploy
@@ -46,7 +41,7 @@ kubectl apply -f k8s/                     # Kubernetes
 oc apply -f openshift/                    # OpenShift
 ```
 
-Edit the hosts in `k8s/ingress.yaml` before applying.
+Edit the host in `k8s/ingress.yaml` before applying.
 
 ### Kustomize
 
@@ -59,23 +54,22 @@ The base uses the OpenShift-compatible securityContext, which also runs on Kuber
 
 ### Helm
 
-One release per image variant.
-
 ```bash
 # Kubernetes
-helm install timecheck    helm/timecheck
-helm install timecheck-lw helm/timecheck -f helm/timecheck/values-lw.yaml
+helm install timecheck helm/timecheck
 
-# OpenShift (values-openshift.yaml must come last so its nulls unset runAsUser/fsGroup)
-helm install timecheck    helm/timecheck -f helm/timecheck/values-openshift.yaml
-helm install timecheck-lw helm/timecheck -f helm/timecheck/values-lw.yaml -f helm/timecheck/values-openshift.yaml
+# GKE (external Application Load Balancer, see docs/gke-traffic-flow.md)
+helm install timecheck helm/timecheck -f helm/timecheck/values-gke.yaml
+
+# OpenShift (values-openshift.yaml unsets runAsUser/fsGroup)
+helm install timecheck helm/timecheck -f helm/timecheck/values-openshift.yaml
 ```
 
 ## Verify after deploy
 
 ```bash
 oc get pods -o custom-columns=NAME:.metadata.name,SCC:.metadata.annotations.openshift\\.io/scc,UID:.spec.containers[0].securityContext.runAsUser
-curl -s https://$(oc get route timecheck-route -o jsonpath='{.spec.host}')/
+curl -s https://$(oc get route timecheck-route-lw -o jsonpath='{.spec.host}')/
 ```
 
 The SCC column should read `restricted-v2`.
