@@ -1,10 +1,10 @@
 # simple-fastapi-deployment
 
-FastAPI local-time checker (`quay.io/rh_ee_swongpai/fast-localtime-check`), packaged four ways to demo migrating an app from vanilla Kubernetes to OpenShift.
+FastAPI local-time checker (`quay.io/rh_ee_swongpai/fast-localtime-check`), packaged four ways to demo migrating an app from vanilla Kubernetes to OpenShift, plus a GKE path behind an external Application Load Balancer.
 
-See [MIGRATION.md](MIGRATION.md) for diagrams of what changes and how to migrate images you cannot modify.
+See [MIGRATION.md](MIGRATION.md) for diagrams of what changes and how to migrate images you cannot modify, and [docs/gke-traffic-flow.md](docs/gke-traffic-flow.md) for how a request reaches the pod on GKE.
 
-Image: lightweight variant, tag `lw-a23cdfe8…`, image user `65532`.
+Image: lightweight (lw) variant, tag `lw-a23cdfe8…`, image user `65532`. All layouts deploy this one variant; resources are named `timecheck-*-lw` (Helm names them after the release).
 
 ## Layout
 
@@ -12,8 +12,10 @@ Image: lightweight variant, tag `lw-a23cdfe8…`, image user `65532`.
 k8s/          Source platform: plain manifests, Ingress, pinned runAsUser
 openshift/    Target platform: plain manifests, Route, SCC-friendly securityContext
 kustomize/    Portable base + overlays/k8s (Ingress) and overlays/openshift (Route)
-helm/         One chart; values-openshift.yaml switches Ingress -> Route and unpins UID
+helm/         One chart; values-openshift.yaml switches Ingress -> Route and unpins UID,
+              values-gke.yaml targets GKE Ingress with a static IP
 examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-emptydir
+docs/         GKE traffic-flow diagram
 *.yaml (root) Original manifests. ArgoCD app `demo-app` and pipelines-demo apply this path.
 ```
 
@@ -58,12 +60,39 @@ The base uses the OpenShift-compatible securityContext, which also runs on Kuber
 # Kubernetes
 helm install timecheck helm/timecheck
 
-# GKE (external Application Load Balancer, see docs/gke-traffic-flow.md)
-helm install timecheck helm/timecheck -f helm/timecheck/values-gke.yaml
-
 # OpenShift (values-openshift.yaml unsets runAsUser/fsGroup)
 helm install timecheck helm/timecheck -f helm/timecheck/values-openshift.yaml
 ```
+
+### GKE
+
+`values-gke.yaml` creates a GKE Ingress (`kubernetes.io/ingress.class: gce`), which provisions a classic external Application Load Balancer. Traffic goes straight from Google's front ends to the pod IP through a container-native NEG. See [docs/gke-traffic-flow.md](docs/gke-traffic-flow.md).
+
+Prerequisites: a VPC-native cluster with HTTP load balancing enabled (the default), and a public Cloud DNS zone for the hostname.
+
+```bash
+PROJECT=openenv-gtjnc
+ZONE=dns-zone-gtjnc
+HOST=timecheck.gtjnc.gcp.redhatworkshops.io   # must match ingress.host in values-gke.yaml
+
+# 1. Reserve the global static IP named in values-gke.yaml
+gcloud compute addresses create timecheck-ip --global --project $PROJECT
+IP=$(gcloud compute addresses describe timecheck-ip --global --project $PROJECT --format='value(address)')
+
+# 2. Point DNS at it
+gcloud dns record-sets create $HOST. --zone $ZONE --type A --ttl 300 --rrdatas $IP --project $PROJECT
+
+# 3. Deploy
+helm upgrade --install timecheck helm/timecheck -n swongpai --create-namespace -f helm/timecheck/values-gke.yaml
+
+# 4. Wait for the load balancer (3-8 minutes; 502/404 while health checks warm up)
+kubectl -n swongpai get ingress timecheck -w
+curl -s http://$HOST/
+```
+
+`values-gke.yaml` sets `defaultBackend` on the Ingress. Without it, GKE routes unmatched requests to `kube-system/default-http-backend`. When that service's NEG is missing, the Ingress never gets an address and its events show `Error 404 ... networkEndpointGroups/...-kube-system-default-http-backend-80-... was not found`.
+
+The setup is HTTP only. For HTTPS, add a `ManagedCertificate` for the host and reference it with the `networking.gke.io/managed-certificates` annotation.
 
 ## Verify after deploy
 
@@ -76,14 +105,16 @@ The SCC column should read `restricted-v2`.
 
 ## Tested
 
-2026-12-08 on ROSA cluster `rsaijp3`, one namespace per method, default service account:
+2026-12-08 on ROSA cluster `rsaijp3`, one namespace per method, default service account. These runs deployed both the ubi and lw variants; lw behaved the same as ubi and is now the only variant.
 
 | Method | Result |
 |---|---|
-| `openshift/` | Both pods Running under `restricted-v2`, UID assigned from namespace range (e.g. `1001060000`); both Routes return 200 |
+| `openshift/` | Pod Running under `restricted-v2`, UID assigned from namespace range (e.g. `1001060000`); Route returns 200 |
 | `kustomize/overlays/openshift` | Same |
 | `helm` + `values-openshift.yaml` | Same; HTTP redirects 302 to HTTPS |
-| `k8s/` | Deployments created, pods rejected as expected (below) |
+| `k8s/` | Deployment created, pod rejected as expected (below) |
+
+2026-12-08 on GKE Standard cluster `swongpai-std` (asia-southeast1-a): `helm` + `values-gke.yaml` serves HTTP 200 at `http://timecheck.gtjnc.gcp.redhatworkshops.io/` (static IP `34.54.232.238`). This run used the ubi image; the lw image has not been deployed there yet.
 
 `k8s/` ReplicaSet event, showing why the pinned UID must go:
 
