@@ -53,7 +53,7 @@ Two different failures, at two different times:
 
 ## 3. What restricted-v2 does to a pod with no securityContext
 
-*Tested* with the root `deployment.yaml`, which sets no `securityContext`. OpenShift injected:
+*Tested* with `plain/deployment.yaml`, which sets no `securityContext`. OpenShift injected:
 
 ```mermaid
 flowchart LR
@@ -88,14 +88,14 @@ Green keeps the default policy. Yellow relaxes it slightly; the pod stays non-ro
 
 | Example | Image (unchanged) | Change | SCC | Tested result |
 |---|---|---|---|---|
-| [`examples/nonroot-v2`](examples/nonroot-v2) | timecheck, `k8s/` as is | RoleBinding: `default` SA to `nonroot-v2` | `nonroot-v2` | Running as UID 65532, HTTP 200 |
-| [`examples/restricted-emptydir`](examples/restricted-emptydir) | `nginx:1.27` | `emptyDir` on `/var/cache/nginx`, `/var/run`; ConfigMap moves port 80 to 8080 | `restricted-v2` | Running as UID 1001130000, HTTP 200 |
+| [`examples/nonroot-v2`](examples/nonroot-v2) | timecheck, `k8s/` as is | RoleBinding: `timecheck-sa-lw` SA to `nonroot-v2` | `nonroot-v2` | Running as UID 65532, HTTP 200 |
+| [`examples/restricted-emptydir`](examples/restricted-emptydir) | `nginx:1.27` | Dedicated SA `nginx` (no extra SCC); `emptyDir` on `/var/cache/nginx`, `/var/run`; ConfigMap moves port 80 to 8080 | `restricted-v2` | Running as UID 1001130000, HTTP 200 |
 | [`examples/anyuid`](examples/anyuid) | `nginx:1.27` | Dedicated SA `nginx` bound to `anyuid` | `anyuid` | Running as UID 0, HTTP 200 |
 
 Run them:
 
 ```bash
-oc apply -k examples/nonroot-v2 && oc apply -n timecheck-nonroot -f k8s/deployment-lw.yaml
+oc apply -k examples/nonroot-v2 && oc apply -n timecheck-nonroot -f k8s/serviceaccount.yaml -f k8s/deployment-lw.yaml
 oc apply -k examples/restricted-emptydir
 oc apply -k examples/anyuid
 

@@ -1,5 +1,6 @@
 # Lets k8s/ (pinned runAsUser 65532) run unchanged on OpenShift.
 # oc apply -k examples/nonroot-v2 && oc apply -n timecheck-nonroot -f k8s/
+# Binds the SCC to timecheck-sa-lw, which k8s/serviceaccount.yaml creates.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: timecheck-nonroot

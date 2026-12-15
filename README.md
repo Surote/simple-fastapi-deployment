@@ -16,7 +16,8 @@ helm/         One chart; values-openshift.yaml switches Ingress -> Route and unp
               values-gke.yaml targets GKE Ingress with a static IP
 examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-emptydir
 docs/         GKE traffic-flow diagram
-*.yaml (root) Original manifests. ArgoCD app `demo-app` and pipelines-demo apply this path.
+plain/        Original OpenShift manifests (no securityContext), deployed by argocd/timecheck-plain.yaml
+argocd/       ArgoCD Applications for plain/ and the Helm chart (OpenShift GitOps)
 ```
 
 ## What changes from Kubernetes to OpenShift
@@ -27,12 +28,25 @@ docs/         GKE traffic-flow diagram
 | Hardening | `runAsNonRoot` only | Adds `seccompProfile: RuntimeDefault`, `allowPrivilegeEscalation: false`, `drop: ALL` | Matches what `restricted-v2` enforces, so pods admit without warnings. |
 | Exposure | `Ingress` (`ingressClassName: nginx`, explicit host) | `Route` (edge TLS, host generated) | Routes are OpenShift's native ingress; the router terminates TLS with the cluster wildcard cert. |
 | Deployment, Service | Same | Same | Portable APIs need no change. |
+| ServiceAccount | `timecheck-sa-lw` | `timecheck-sa-lw` | Same on both. A dedicated SA keeps SCC grants (see `examples/nonroot-v2`) off the namespace `default` SA. |
 
 Compare directly:
 
 ```bash
 diff k8s/deployment-lw.yaml openshift/deployment-lw.yaml
 ```
+
+## Service account
+
+Every layout creates its own ServiceAccount and sets `serviceAccountName` on the pod, so nothing runs as the namespace `default` SA:
+
+| Layout | ServiceAccount |
+|---|---|
+| `plain/`, `k8s/`, `openshift/`, `kustomize/` | `timecheck-sa-lw` (`serviceaccount.yaml`) |
+| `helm/` | Release name. Set `serviceAccount.name` to override, `serviceAccount.create=false` to reuse an existing SA, `serviceAccount.annotations` for e.g. GKE Workload Identity (`iam.gke.io/gcp-service-account`). |
+| `examples/anyuid`, `examples/restricted-emptydir` | `nginx` |
+
+The app never calls the Kubernetes API, so `automountServiceAccountToken: false` keeps the token out of the pod. Set `serviceAccount.automount=true` in Helm if you add a feature that needs it.
 
 ## Deploy
 
@@ -63,6 +77,22 @@ helm install timecheck helm/timecheck
 # OpenShift (values-openshift.yaml unsets runAsUser/fsGroup)
 helm install timecheck helm/timecheck -f helm/timecheck/values-openshift.yaml
 ```
+
+### ArgoCD (OpenShift GitOps)
+
+`argocd/` holds two Applications in the `openshift-gitops` namespace. Both track `main`, sync automatically with prune and self-heal, and create their own namespace:
+
+| Application | Source | Namespace |
+|---|---|---|
+| `timecheck-plain` | `plain/` | `timecheck-plain` |
+| `timecheck-helm` | `helm/timecheck` + `values-openshift.yaml`, release `timecheck` | `timecheck-helm` |
+
+```bash
+oc apply -k argocd/                        # both
+oc apply -f argocd/timecheck-helm.yaml     # one
+```
+
+The namespaces get the `argocd.argoproj.io/managed-by: openshift-gitops` label so the default instance can manage them. Deleting an Application deletes its resources (finalizer). The root manifests moved to `plain/`; repoint any older app such as `demo-app` or pipelines-demo that applied the repo root.
 
 ### GKE
 
@@ -105,7 +135,7 @@ The SCC column should read `restricted-v2`.
 
 ## Tested
 
-2026-12-08 on ROSA cluster `rsaijp3`, one namespace per method, default service account. These runs deployed both the ubi and lw variants; lw behaved the same as ubi and is now the only variant.
+2026-12-08 on ROSA cluster `rsaijp3`, one namespace per method, default service account (before the dedicated `timecheck-sa-lw` was added). These runs deployed both the ubi and lw variants; lw behaved the same as ubi and is now the only variant.
 
 | Method | Result |
 |---|---|

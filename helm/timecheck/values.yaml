@@ -12,6 +12,12 @@ service:
   type: ClusterIP
   port: 8000
 
+serviceAccount:
+  create: true
+  name: ""            # empty = release name
+  automount: false    # app never calls the Kubernetes API
+  annotations: {}     # e.g. iam.gke.io/gcp-service-account for GKE Workload Identity
+
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532

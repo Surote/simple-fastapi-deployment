@@ -14,6 +14,7 @@ spec:
       labels:
         app: timecheck-lw
     spec:
+      serviceAccountName: timecheck-sa-lw
       securityContext:
         runAsNonRoot: true
         runAsUser: 65532       # pinned UID: fine on k8s, rejected by OpenShift restricted-v2 SCC

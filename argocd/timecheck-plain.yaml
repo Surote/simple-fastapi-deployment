@@ -1,0 +1,27 @@
+# Plain manifests in plain/ (Deployment, Service, Route, ServiceAccount).
+# oc apply -f argocd/timecheck-plain.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: timecheck-plain
+  namespace: openshift-gitops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io   # deleting the Application deletes its resources
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Surote/simple-fastapi-deployment.git
+    targetRevision: main
+    path: plain
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: timecheck-plain
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        argocd.argoproj.io/managed-by: openshift-gitops
+    syncOptions:
+      - CreateNamespace=true

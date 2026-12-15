@@ -1,0 +1,31 @@
+# Helm chart helm/timecheck with OpenShift values (Route, SCC-assigned UID).
+# oc apply -f argocd/timecheck-helm.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: timecheck-helm
+  namespace: openshift-gitops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io   # deleting the Application deletes its resources
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Surote/simple-fastapi-deployment.git
+    targetRevision: main
+    path: helm/timecheck
+    helm:
+      releaseName: timecheck
+      valueFiles:
+        - values-openshift.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: timecheck-helm
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    managedNamespaceMetadata:
+      labels:
+        argocd.argoproj.io/managed-by: openshift-gitops
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,6 @@
+# Apply both Applications at once: oc apply -k argocd/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - timecheck-plain.yaml
+  - timecheck-helm.yaml

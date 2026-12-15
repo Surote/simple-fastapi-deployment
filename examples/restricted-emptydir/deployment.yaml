@@ -11,6 +11,7 @@ spec:
       labels:
         app: nginx-root
     spec:
+      serviceAccountName: nginx
       containers:
         - name: nginx
           image: docker.io/library/nginx:1.27
