@@ -27,12 +27,25 @@ docs/         GKE traffic-flow diagram
 | Hardening | `runAsNonRoot` only | Adds `seccompProfile: RuntimeDefault`, `allowPrivilegeEscalation: false`, `drop: ALL` | Matches what `restricted-v2` enforces, so pods admit without warnings. |
 | Exposure | `Ingress` (`ingressClassName: nginx`, explicit host) | `Route` (edge TLS, host generated) | Routes are OpenShift's native ingress; the router terminates TLS with the cluster wildcard cert. |
 | Deployment, Service | Same | Same | Portable APIs need no change. |
+| ServiceAccount | `timecheck-sa-lw` | `timecheck-sa-lw` | Same on both. A dedicated SA keeps SCC grants (see `examples/nonroot-v2`) off the namespace `default` SA. |
 
 Compare directly:
 
 ```bash
 diff k8s/deployment-lw.yaml openshift/deployment-lw.yaml
 ```
+
+## Service account
+
+Every layout creates its own ServiceAccount and sets `serviceAccountName` on the pod, so nothing runs as the namespace `default` SA:
+
+| Layout | ServiceAccount |
+|---|---|
+| root, `k8s/`, `openshift/`, `kustomize/` | `timecheck-sa-lw` (`serviceaccount.yaml`) |
+| `helm/` | Release name. Set `serviceAccount.name` to override, `serviceAccount.create=false` to reuse an existing SA, `serviceAccount.annotations` for e.g. GKE Workload Identity (`iam.gke.io/gcp-service-account`). |
+| `examples/anyuid`, `examples/restricted-emptydir` | `nginx` |
+
+The app never calls the Kubernetes API, so `automountServiceAccountToken: false` keeps the token out of the pod. Set `serviceAccount.automount=true` in Helm if you add a feature that needs it.
 
 ## Deploy
 
@@ -105,7 +118,7 @@ The SCC column should read `restricted-v2`.
 
 ## Tested
 
-2026-12-08 on ROSA cluster `rsaijp3`, one namespace per method, default service account. These runs deployed both the ubi and lw variants; lw behaved the same as ubi and is now the only variant.
+2026-12-08 on ROSA cluster `rsaijp3`, one namespace per method, default service account (before the dedicated `timecheck-sa-lw` was added). These runs deployed both the ubi and lw variants; lw behaved the same as ubi and is now the only variant.
 
 | Method | Result |
 |---|---|

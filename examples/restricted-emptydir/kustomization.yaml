@@ -6,5 +6,6 @@ kind: Kustomization
 namespace: timecheck-restricted
 resources:
   - namespace.yaml
+  - serviceaccount.yaml
   - configmap.yaml
   - deployment.yaml

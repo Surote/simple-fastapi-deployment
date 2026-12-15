@@ -14,6 +14,7 @@ spec:
       labels:
         app: timecheck-lw
     spec:
+      serviceAccountName: timecheck-sa-lw
       securityContext:
         runAsNonRoot: true   # no runAsUser/fsGroup: SCC assigns UID from namespace range
         seccompProfile:

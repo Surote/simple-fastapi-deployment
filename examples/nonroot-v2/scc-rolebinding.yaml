@@ -1,4 +1,5 @@
-# Declarative form of: oc adm policy add-scc-to-user nonroot-v2 -z default
+# Declarative form of: oc adm policy add-scc-to-user nonroot-v2 -z timecheck-sa-lw
+# Grants the SCC to the app's own SA (created by k8s/serviceaccount.yaml), not "default".
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
@@ -9,5 +10,5 @@ roleRef:
   name: system:openshift:scc:nonroot-v2
 subjects:
   - kind: ServiceAccount
-    name: default
+    name: timecheck-sa-lw
     namespace: timecheck-nonroot

@@ -13,3 +13,11 @@ app.kubernetes.io/version: {{ .Values.image.tag | trunc 63 | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- end -}}
+
+{{- define "timecheck.serviceAccountName" -}}
+{{- if .Values.serviceAccount.create -}}
+{{- default (include "timecheck.fullname" .) .Values.serviceAccount.name -}}
+{{- else -}}
+{{- default "default" .Values.serviceAccount.name -}}
+{{- end -}}
+{{- end -}}
