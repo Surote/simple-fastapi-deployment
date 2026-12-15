@@ -13,6 +13,8 @@ spec:
     repoURL: https://github.com/Surote/simple-fastapi-deployment.git
     targetRevision: main
     path: plain
+    directory:
+      exclude: ingress-gke.yaml   # GKE only
   destination:
     server: https://kubernetes.default.svc
     namespace: timecheck-plain
