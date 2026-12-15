@@ -1,0 +1,27 @@
+# GKE: plain/ with ingress-gke.yaml instead of the OpenShift Route.
+# Upstream Argo CD in namespace argocd. Not part of argocd/kustomization.yaml (OpenShift).
+# kubectl apply -f argocd/timecheck-plain-gke.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: timecheck-plain
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io   # deleting the Application deletes its resources
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Surote/simple-fastapi-deployment.git
+    targetRevision: main
+    path: plain
+    directory:
+      exclude: route.yaml   # OpenShift only; no Route CRD on GKE
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: timecheck-plain
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -1,0 +1,30 @@
+# GKE only: external Application Load Balancer via GKE Ingress.
+# Excluded from the OpenShift ArgoCD app; deployed by argocd/timecheck-plain-gke.yaml.
+# Own static IP and host, so it can run next to the Helm release (which holds timecheck-ip).
+# Reserve the IP first: gcloud compute addresses create timecheck-plain-ip --global
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: timecheck-ingress-lw
+  labels:
+    app: timecheck-lw
+  annotations:
+    kubernetes.io/ingress.class: gce   # GKE selects the controller by annotation, not IngressClass
+    kubernetes.io/ingress.global-static-ip-name: timecheck-plain-ip
+spec:
+  defaultBackend:   # avoids depending on the kube-system default-http-backend NEG
+    service:
+      name: timecheck-service-lw
+      port:
+        number: 8000
+  rules:
+    - host: timecheck-plain.gtjnc.gcp.redhatworkshops.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: timecheck-service-lw
+                port:
+                  number: 8000

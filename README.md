@@ -16,8 +16,8 @@ helm/         One chart; values-openshift.yaml switches Ingress -> Route and unp
               values-gke.yaml targets GKE Ingress with a static IP
 examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-emptydir
 docs/         GKE traffic-flow diagram
-plain/        Original OpenShift manifests (no securityContext), deployed by argocd/timecheck-plain.yaml
-argocd/       ArgoCD Applications for plain/ and the Helm chart (OpenShift GitOps)
+plain/        Original manifests (no securityContext): route.yaml for OpenShift, ingress-gke.yaml for GKE
+argocd/       ArgoCD Applications for plain/ and the Helm chart (OpenShift GitOps, plus plain/ on GKE)
 ```
 
 ## What changes from Kubernetes to OpenShift
@@ -84,7 +84,7 @@ helm install timecheck helm/timecheck -f helm/timecheck/values-openshift.yaml
 
 | Application | Source | Namespace |
 |---|---|---|
-| `timecheck-plain` | `plain/` | `timecheck-plain` |
+| `timecheck-plain` | `plain/` minus `ingress-gke.yaml` | `timecheck-plain` |
 | `timecheck-helm` | `helm/timecheck` + `values-openshift.yaml`, release `timecheck` | `timecheck-helm` |
 
 ```bash
@@ -93,6 +93,15 @@ oc apply -f argocd/timecheck-helm.yaml     # one
 ```
 
 The namespaces get the `argocd.argoproj.io/managed-by: openshift-gitops` label so the default instance can manage them. Deleting an Application deletes its resources (finalizer). The root manifests moved to `plain/`; repoint any older app such as `demo-app` or pipelines-demo that applied the repo root.
+
+For GKE, `argocd/timecheck-plain-gke.yaml` deploys `plain/` minus `route.yaml` from upstream Argo CD in the `argocd` namespace. It is not in `argocd/kustomization.yaml`. The plain Ingress uses its own static IP and host so it can run next to the Helm release:
+
+```bash
+gcloud compute addresses create timecheck-plain-ip --global --project $PROJECT
+IP=$(gcloud compute addresses describe timecheck-plain-ip --global --project $PROJECT --format='value(address)')
+gcloud dns record-sets create timecheck-plain.gtjnc.gcp.redhatworkshops.io. --zone $ZONE --type A --ttl 300 --rrdatas $IP --project $PROJECT
+kubectl apply -f argocd/timecheck-plain-gke.yaml
+```
 
 ### GKE
 
