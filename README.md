@@ -99,7 +99,7 @@ For GKE, `argocd/timecheck-plain-gke.yaml` deploys `plain/` minus `route.yaml` f
 ```bash
 gcloud compute addresses create timecheck-plain-ip --global --project $PROJECT
 IP=$(gcloud compute addresses describe timecheck-plain-ip --global --project $PROJECT --format='value(address)')
-gcloud dns record-sets create timecheck-plain.gtjnc.gcp.redhatworkshops.io. --zone $ZONE --type A --ttl 300 --rrdatas $IP --project $PROJECT
+gcloud dns record-sets create timecheck-plain-ip.gtjnc.gcp.redhatworkshops.io. --zone $ZONE --type A --ttl 300 --rrdatas $IP --project $PROJECT
 kubectl apply -f argocd/timecheck-plain-gke.yaml
 ```
 

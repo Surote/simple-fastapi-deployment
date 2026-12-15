@@ -18,7 +18,7 @@ spec:
       port:
         number: 8000
   rules:
-    - host: timecheck-plain.gtjnc.gcp.redhatworkshops.io
+    - host: timecheck-plain-ip.gtjnc.gcp.redhatworkshops.io
       http:
         paths:
           - path: /
