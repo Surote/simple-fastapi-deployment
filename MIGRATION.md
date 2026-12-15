@@ -53,7 +53,7 @@ Two different failures, at two different times:
 
 ## 3. What restricted-v2 does to a pod with no securityContext
 
-*Tested* with the root `deployment.yaml`, which sets no `securityContext`. OpenShift injected:
+*Tested* with `plain/deployment.yaml`, which sets no `securityContext`. OpenShift injected:
 
 ```mermaid
 flowchart LR

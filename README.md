@@ -16,7 +16,8 @@ helm/         One chart; values-openshift.yaml switches Ingress -> Route and unp
               values-gke.yaml targets GKE Ingress with a static IP
 examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-emptydir
 docs/         GKE traffic-flow diagram
-*.yaml (root) Original manifests. ArgoCD app `demo-app` and pipelines-demo apply this path.
+plain/        Original OpenShift manifests (no securityContext), deployed by argocd/timecheck-plain.yaml
+argocd/       ArgoCD Applications for plain/ and the Helm chart (OpenShift GitOps)
 ```
 
 ## What changes from Kubernetes to OpenShift
@@ -41,7 +42,7 @@ Every layout creates its own ServiceAccount and sets `serviceAccountName` on the
 
 | Layout | ServiceAccount |
 |---|---|
-| root, `k8s/`, `openshift/`, `kustomize/` | `timecheck-sa-lw` (`serviceaccount.yaml`) |
+| `plain/`, `k8s/`, `openshift/`, `kustomize/` | `timecheck-sa-lw` (`serviceaccount.yaml`) |
 | `helm/` | Release name. Set `serviceAccount.name` to override, `serviceAccount.create=false` to reuse an existing SA, `serviceAccount.annotations` for e.g. GKE Workload Identity (`iam.gke.io/gcp-service-account`). |
 | `examples/anyuid`, `examples/restricted-emptydir` | `nginx` |
 
@@ -76,6 +77,22 @@ helm install timecheck helm/timecheck
 # OpenShift (values-openshift.yaml unsets runAsUser/fsGroup)
 helm install timecheck helm/timecheck -f helm/timecheck/values-openshift.yaml
 ```
+
+### ArgoCD (OpenShift GitOps)
+
+`argocd/` holds two Applications in the `openshift-gitops` namespace. Both track `main`, sync automatically with prune and self-heal, and create their own namespace:
+
+| Application | Source | Namespace |
+|---|---|---|
+| `timecheck-plain` | `plain/` | `timecheck-plain` |
+| `timecheck-helm` | `helm/timecheck` + `values-openshift.yaml`, release `timecheck` | `timecheck-helm` |
+
+```bash
+oc apply -k argocd/                        # both
+oc apply -f argocd/timecheck-helm.yaml     # one
+```
+
+The namespaces get the `argocd.argoproj.io/managed-by: openshift-gitops` label so the default instance can manage them. Deleting an Application deletes its resources (finalizer). The root manifests moved to `plain/`; repoint any older app such as `demo-app` or pipelines-demo that applied the repo root.
 
 ### GKE
 
