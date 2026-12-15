@@ -11,7 +11,8 @@ Image: lightweight (lw) variant, tag `lw-a23cdfe8…`, image user `65532`. All l
 ```
 k8s/          Source platform: plain manifests, Ingress, pinned runAsUser
 openshift/    Target platform: plain manifests, Route, SCC-friendly securityContext
-kustomize/    Portable base + overlays/k8s (Ingress) and overlays/openshift (Route)
+kustomize/    Portable base + overlays/k8s (Ingress), overlays/openshift (Route),
+              overlays/openshift-ingress (Ingress that OpenShift turns into the same Route)
 helm/         One chart; values-openshift.yaml switches Ingress -> Route and unpins UID,
               values-gke.yaml targets GKE Ingress with a static IP
 examples/     Run images unchanged on OpenShift: nonroot-v2, anyuid, restricted-emptydir
@@ -64,9 +65,18 @@ Edit the host in `k8s/ingress.yaml` before applying.
 ```bash
 kubectl apply -k kustomize/overlays/k8s
 oc apply -k kustomize/overlays/openshift
+oc apply -k kustomize/overlays/openshift-ingress   # Ingress instead of Route
 ```
 
 The base uses the OpenShift-compatible securityContext, which also runs on Kubernetes. Overlays differ only in exposure.
+
+`overlays/openshift-ingress` is for teams that keep `Ingress` objects. OpenShift's ingress-to-route controller creates an edge Route on the router's wildcard cert from it. Compared with `openshift/route.yaml`:
+
+- The Ingress needs an explicit host (set for cluster `ais-ocp`; change it for other clusters).
+- `ingressClassName: openshift-default` and the `route.openshift.io/termination: edge` annotation are required. Leave `spec.tls` out: a TLS entry without `secretName` is rejected with `Invalid or missing TLS secret for rule host`.
+- The generated Route redirects HTTP to HTTPS (`insecureEdgeTerminationPolicy: Redirect`). `openshift/route.yaml` does not serve HTTP.
+
+Tested 2026-12-15 on `ais-ocp`: HTTPS 200 with the `*.apps` wildcard cert, HTTP 302 to HTTPS.
 
 ### Helm
 

@@ -1,0 +1,26 @@
+# Ingress equivalent of openshift/route.yaml. OpenShift's ingress-to-route
+# controller turns it into a Route: edge TLS on the router's wildcard cert.
+# Unlike a Route, an Ingress needs an explicit host. Change it per cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: timecheck-ingress-lw
+  labels:
+    app: timecheck-lw
+  annotations:
+    # Same as Route spec.tls.termination: edge. Leave spec.tls out: the router then
+    # serves its default wildcard cert. A tls entry without secretName is rejected.
+    route.openshift.io/termination: edge
+spec:
+  ingressClassName: openshift-default      # default router; the cluster has more than one class
+  rules:
+    - host: timecheck-ingress-lw.apps.ocp.6cwcb.sandbox3230.opentlc.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: timecheck-service-lw
+                port:
+                  number: 8000
