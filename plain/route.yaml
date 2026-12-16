@@ -1,13 +1,13 @@
 apiVersion: route.openshift.io/v1
 kind: Route
 metadata:
-  name: timecheck-route-lw
+  name: timecheck-route-lw-gitops
   labels:
-    app: timecheck-lw
+    app: timecheck-lw-gitops
 spec:
   to:
     kind: Service
-    name: timecheck-service-lw
+    name: timecheck-service-lw-gitops
   port:
     targetPort: 8000
   tls:

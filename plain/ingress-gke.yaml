@@ -5,16 +5,16 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: timecheck-ingress-lw
+  name: timecheck-ingress-lw-gitops
   labels:
-    app: timecheck-lw
+    app: timecheck-lw-gitops
   annotations:
     kubernetes.io/ingress.class: gce   # GKE selects the controller by annotation, not IngressClass
     kubernetes.io/ingress.global-static-ip-name: timecheck-plain-ip
 spec:
   defaultBackend:   # avoids depending on the kube-system default-http-backend NEG
     service:
-      name: timecheck-service-lw
+      name: timecheck-service-lw-gitops
       port:
         number: 8000
   rules:
@@ -25,6 +25,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: timecheck-service-lw
+                name: timecheck-service-lw-gitops
                 port:
                   number: 8000

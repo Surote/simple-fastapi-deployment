@@ -1,12 +1,12 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: timecheck-service-lw
+  name: timecheck-service-lw-gitops
   labels:
-    app: timecheck-lw
+    app: timecheck-lw-gitops
 spec:
   selector:
-    app: timecheck-lw
+    app: timecheck-lw-gitops
   ports:
     - protocol: TCP
       port: 8000

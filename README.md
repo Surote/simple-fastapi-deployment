@@ -43,7 +43,8 @@ Every layout creates its own ServiceAccount and sets `serviceAccountName` on the
 
 | Layout | ServiceAccount |
 |---|---|
-| `plain/`, `k8s/`, `openshift/`, `kustomize/` | `timecheck-sa-lw` (`serviceaccount.yaml`) |
+| `k8s/`, `openshift/`, `kustomize/` | `timecheck-sa-lw` (`serviceaccount.yaml`) |
+| `plain/` | `timecheck-sa-lw-gitops` (`serviceaccount.yaml`); all `plain/` names and the `app` label end in `-gitops` |
 | `helm/` | Release name. Set `serviceAccount.name` to override, `serviceAccount.create=false` to reuse an existing SA, `serviceAccount.annotations` for e.g. GKE Workload Identity (`iam.gke.io/gcp-service-account`). |
 | `examples/anyuid`, `examples/restricted-emptydir` | `nginx` |
 

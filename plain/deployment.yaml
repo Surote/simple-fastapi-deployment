@@ -1,22 +1,22 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: timecheck-deployment-lw
+  name: timecheck-deployment-lw-gitops
   labels:
-    app: timecheck-lw
+    app: timecheck-lw-gitops
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: timecheck-lw
+      app: timecheck-lw-gitops
   template:
     metadata:
       labels:
-        app: timecheck-lw
+        app: timecheck-lw-gitops
     spec:
-      serviceAccountName: timecheck-sa-lw
+      serviceAccountName: timecheck-sa-lw-gitops
       containers:
-        - name: timecheck-fastapi-lw
+        - name: timecheck-fastapi-lw-gitops
           image: quay.io/rh_ee_swongpai/fast-localtime-check:lw-a23cdfe8a74471afabcbc2e3e81bfb69f3d474bf
           ports:
             - containerPort: 8000
