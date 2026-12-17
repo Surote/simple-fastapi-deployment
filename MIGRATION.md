@@ -13,7 +13,7 @@ flowchart LR
         KI["Ingress<br/>ingressClassName: nginx"] --> KS["Service :8000"]
         KS --> KD["Deployment<br/>runAsUser: 65532<br/>fsGroup pinned"]
     end
-    subgraph OCP["OpenShift (openshift/)"]
+    subgraph OCP["OpenShift (helm + values-openshift.yaml)"]
         direction TB
         OR["Route<br/>edge TLS, host generated"] --> OS["Service :8000"]
         OS --> OD["Deployment<br/>no runAsUser / fsGroup<br/>seccomp RuntimeDefault, drop ALL"]

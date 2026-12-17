@@ -1,7 +1,0 @@
-# Portable base: securityContext satisfies OpenShift restricted-v2 and also runs on vanilla k8s.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - serviceaccount.yaml
-  - deployment-lw.yaml
-  - service.yaml

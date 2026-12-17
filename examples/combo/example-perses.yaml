@@ -1,0 +1,124 @@
+apiVersion: perses.dev/v1alpha2
+kind: PersesDashboard
+metadata:
+  labels:
+    app.kubernetes.io/name: perses-dashboard
+    app.kubernetes.io/instance: nbgx
+    app.kubernetes.io/part-of: perses-operator
+  name: nbgx
+spec:
+  config:
+    display:
+      name: nbgx
+    panels:
+      c2b82d6dc56445ada58d0c247e23839e:
+        kind: Panel
+        spec:
+          display:
+            name: Pods not ready (Running or Pending)
+            description: "Per pod: 1 indicates not ready, 0 indicates ready. Only Running or
+              Pending pods are included; completed and failed pods are
+              excluded."
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: max by (pod) (1 -
+                      kube_pod_status_ready{namespace="$__project",condition="true"})
+                      * on (pod) max by (pod)
+                      (kube_pod_status_phase{namespace="$__project",phase=~"Pending|Running"}
+                      == 1)
+                    seriesNameFormat: "{{pod}}"
+      d0a2a93e8fd84f3bbd736bad3e1481b6:
+        kind: Panel
+        spec:
+          display:
+            name: mem headroom
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: >-
+                      container_memory_working_set_bytes{container!=""}
+                                              / on(namespace,pod,container) kube_pod_container_resource_limits{resource="memory"} > 0.1
+      fcd1e564455549608a961c0281604ee2:
+        kind: Panel
+        spec:
+          display:
+            name: Pod restarts (last hour)
+            description: Estimated container restarts per pod over the preceding hour.
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum by (pod)
+                      (increase(kube_pod_container_status_restarts_total{namespace="$__project"}[1h]))
+                    seriesNameFormat: "{{pod}}"
+      ff3dd76b55d94f1c8b99ba4221b3251d:
+        kind: Panel
+        spec:
+          display:
+            name: cpu usage
+          plugin:
+            kind: TimeSeriesChart
+            spec: {}
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{namespace="$__project"})
+                      by (pod)
+    layouts:
+      - kind: Grid
+        spec:
+          display:
+            title: Panel Group
+            collapse:
+              open: true
+          items:
+            - x: 0
+              "y": 0
+              width: 10
+              height: 6
+              content:
+                $ref: "#/spec/panels/d0a2a93e8fd84f3bbd736bad3e1481b6"
+            - x: 0
+              "y": 6
+              width: 20
+              height: 8
+              content:
+                $ref: "#/spec/panels/ff3dd76b55d94f1c8b99ba4221b3251d"
+            - x: 0
+              "y": 14
+              width: 12
+              height: 6
+              content:
+                $ref: "#/spec/panels/fcd1e564455549608a961c0281604ee2"
+            - x: 0
+              "y": 20
+              width: 12
+              height: 6
+              content:
+                $ref: "#/spec/panels/c2b82d6dc56445ada58d0c247e23839e"
+    variables: []
+    duration: 1h
+    refreshInterval: 30s
+    datasources: {}
+    links: []

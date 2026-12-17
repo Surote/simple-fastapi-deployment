@@ -4,11 +4,11 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: timecheck-plain
-  namespace: openshift-gitops
+  namespace: nbg1-test
   finalizers:
     - resources-finalizer.argocd.argoproj.io   # deleting the Application deletes its resources
 spec:
-  project: default
+  project: nbg1
   source:
     repoURL: https://github.com/Surote/simple-fastapi-deployment.git
     targetRevision: main
@@ -17,13 +17,8 @@ spec:
       exclude: ingress-gke.yaml   # GKE only
   destination:
     server: https://kubernetes.default.svc
-    namespace: timecheck-plain
+    namespace: nbg1-test
   syncPolicy:
     automated:
       prune: true
       selfHeal: true
-    managedNamespaceMetadata:
-      labels:
-        argocd.argoproj.io/managed-by: openshift-gitops
-    syncOptions:
-      - CreateNamespace=true
